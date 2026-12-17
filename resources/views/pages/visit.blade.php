@@ -84,7 +84,7 @@
                 Most visits take {{ $visit['duration'] }}, so arrive in good time before closing.
                 Weekends and public holidays are the busiest; book ahead if you can.
             </p>
-            <a href="{{ route('book') }}" class="pill pill--amber pill--lg" data-scrub><span>Book My Spot</span>{!! $arrow !!}</a>
+            <a href="{{ route('book') }}" class="pill pill--amber pill--lg pill--book" data-scrub><span>Book My Spot</span>{!! $arrow !!}</a>
         </div>
 
         <div class="pp-when__hours" data-scrub>
@@ -146,7 +146,7 @@
                 <p class="vp-ticket__price"><span>${{ $visit['price_from'] }}</span> per person, every room</p>
             </div>
             <div class="vp-ticket__actions">
-                <a href="{{ route('book') }}" class="pill pill--amber pill--lg"><span>Book My Spot</span>{!! $arrow !!}</a>
+                <a href="{{ route('book') }}" class="pill pill--amber pill--lg pill--book"><span>Book My Spot</span>{!! $arrow !!}</a>
                 <a href="{{ route('pricing') }}" class="visit__more">Pricing and groups →</a>
             </div>
         </div>

@@ -100,11 +100,26 @@
         </div>
     </div>
 
-    {{-- The name, cropped by the bottom edge. Letters are split so footer-motion.js
-         can raise them as the footer is uncovered and lift them under the cursor. --}}
+    {{-- The name in the logo's own lettering (2026-12-17): wide bold capitals,
+         the A drawn as the logo's triangle and the I in SHIFT as its slash,
+         those two in pale blue. Cropped a little by the bottom edge. Letters
+         are split so footer-motion.js can raise them as the footer is
+         uncovered and brighten them near the cursor. --}}
+    @php
+        $wmTriangle = '<svg class="footer__wm-glyph footer__wm-glyph--a" viewBox="0 0 100 88" aria-hidden="true"><path fill-rule="evenodd" d="M50 0 100 88H0Z M50 34 70.5 70H29.5Z"/></svg>';
+        $wmSlash    = '<svg class="footer__wm-glyph footer__wm-glyph--i" viewBox="0 0 56 88" aria-hidden="true"><path d="M38 0h18L18 88H0Z"/></svg>';
+        $wmWords    = [['R','E','A','L','I','T','Y'], ['S','H','/','F','T']];
+        // Hovered, each letter shows a real visitor photo inside it (footer-motion.js
+        // sets them once the footer is near). Never the reception render
+        $wmPhotos   = ['upside-down-room-handstand', 'symmetry-mirror-room', 'walk-in-kaleidoscope', 'infinity-mirror-room',
+                       'beuchet-chair-illusion', 'tilted-room-lean', 'kaleidoscope-floor-pose', 'clone-table',
+                       'head-on-platter-green-dress', 'symmetry-room-star-jump', 'interactive-puzzle-zone', 'beuchet-chair-kick'];
+        $wmN = 0;
+    @endphp
     <p class="footer__watermark" aria-hidden="true" data-watermark>
-        <span class="footer__wm-word">@foreach (mb_str_split('Reality') as $ch)<span class="footer__wm-l">{{ $ch }}</span>@endforeach</span>
-        <em class="footer__wm-word">@foreach (mb_str_split('Shift') as $ch)<span class="footer__wm-l">{{ $ch }}</span>@endforeach</em>
+        @foreach ($wmWords as $w => $word)
+            <span class="footer__wm-word">@foreach ($word as $ch)@php $wmImg = asset('images/moments/'.$wmPhotos[$wmN++ % count($wmPhotos)].'-800.webp'); @endphp@if ($w === 0 && $ch === 'A')<span class="footer__wm-l footer__wm-l--brand footer__wm-l--a" data-img="{{ $wmImg }}">{!! $wmTriangle !!}</span>@elseif ($ch === '/')<span class="footer__wm-l footer__wm-l--brand footer__wm-l--i" data-img="{{ $wmImg }}">{!! $wmSlash !!}</span>@else<span class="footer__wm-l" data-ch="{{ $ch }}" data-img="{{ $wmImg }}">{{ $ch }}</span>@endif @endforeach</span>
+        @endforeach
     </p>
 
 </footer>

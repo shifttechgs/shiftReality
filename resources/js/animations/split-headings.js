@@ -82,7 +82,10 @@ export function initSplitHeadings() {
 
             // 0 as the heading enters at the bottom, 1 once it's 45% of the way up
             const top = h.el.getBoundingClientRect().top;
-            const p = h.hoverOnly ? 1 : clamp((vh - top) / (vh * 0.45), 0, 1);
+            // (a heading that something else uncovers, like the rooms' under the
+            // hero, gets its progress from that instead: data-split-p, 0–1)
+            const given = h.el.dataset.splitP;
+            const p = h.hoverOnly ? 1 : given !== undefined ? clamp(+given, 0, 1) : clamp((vh - top) / (vh * 0.45), 0, 1);
             const n = h.letters.length;
 
             h.letters.forEach((el, i) => {

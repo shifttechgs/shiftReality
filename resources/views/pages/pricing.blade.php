@@ -85,7 +85,7 @@
             </dl>
 
             <div class="pp-hero__actions" data-scrub>
-                <a href="{{ route('book') }}" class="pill pill--amber pill--lg">
+                <a href="{{ route('book') }}" class="pill pill--amber pill--lg pill--book">
                     <span>Book My Spot</span>
                     <svg class="pill__arr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                 </a>
@@ -197,7 +197,7 @@
                 Same price either way. Send a booking request and we'll call to hold your
                 time; walk&#8209;ins are welcome when there's space. Weekends and public holidays are the busiest.
             </p>
-            <a href="{{ route('book') }}" class="pill pill--amber pill--lg" data-scrub>
+            <a href="{{ route('book') }}" class="pill pill--amber pill--lg pill--book" data-scrub>
                 <span>Book My Spot</span>
                 <svg class="pill__arr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
             </a>

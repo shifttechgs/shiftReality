@@ -51,8 +51,11 @@
      the row.
      Without motion it's just the landing, then the rooms.
      ══════════════════════════════════════════════════════════ --}}
-@php $rating = config('shiftreality.google_rating'); @endphp
-<section class="walk" id="hero" aria-labelledby="hero-heading" data-walk>
+@php $rating = config('shiftreality.google_rating'); $heroV2 = request('hero') !== 'v1'; /* the photo tunnel is the hero (2026-12-17); ?hero=v1 shows the old tunnel picture */ @endphp
+<section @class(['walk', 'walk--v2' => $heroV2]) id="hero" aria-labelledby="hero-heading" data-walk>
+    {{-- The pin's spacer, written out: ScrollTrigger would otherwise wrap the
+         stage in a new one, and moving the stage restarts the load-in --}}
+    <div class="walk__pin">
     <div class="walk__stage">
 
         {{-- The landing's slides. One for now: the stairwell (slide 1, whose copy
@@ -79,7 +82,18 @@
                     'well' => [], 'glow' => [0.44, 0.4],
                 ],
             ];
-            $heroBg = $heroBgs[request('bg')] ?? $heroBgs['tunnel'];
+            // Hero v2 (?hero=v2): a tunnel lined with our visitors' photos (photo-tunnel.js,
+            // WebGL2), one atlas of 16 photos; without WebGL2 it falls back to the tunnel picture
+            $heroBgs['v2'] = [
+                'kind' => 'photo-tunnel',
+                'src' => 'images/walk/photo-atlas-2048.webp', 'src_small' => 'images/walk/photo-atlas-1024.webp',
+                'thumb' => 'images/walk/tunnel-thumb.webp',
+                'label' => 'Through the rooms', 'blurb' => 'A tunnel lined with our visitors, however far you go.',
+                // the vanishing point on landing, wide x y / narrow x y (shares of the screen)
+                'well' => ['vp' => [0.5, 0.3, 0.5, 0.26]], 'glow' => [1, 1],
+                'fallback' => $heroBgs['tunnel']['src'], 'fallback_well' => $heroBgs['tunnel']['well'],
+            ];
+            $heroBg = $heroBgs[$heroV2 ? 'v2' : request('bg')] ?? $heroBgs['tunnel'];
             $heroSlides = [
                 ['label' => $heroBg['label'], 'blurb' => $heroBg['blurb'], 'thumb' => $heroBg['thumb']],
                 // ['label' => 'Infinity Room', 'blurb' => '…', 'thumb' => 'images/…-thumb.webp', 'bg' => 'images/…-2000.webp',
@@ -90,20 +104,16 @@
         @endphp
         <div class="walk__intro" data-walk-intro>
             <div class="walk__lead">
-                <span class="walk__rating" role="img" aria-label="Rated {{ $rating }} out of 5, based on Google Reviews">
-                    @include('partials.google-g', ['size' => 18, 'class' => 'walk__rating-g'])
-                    <span class="walk__rating-score">{{ number_format($rating, 1) }}</span>
-                    @include('partials.stars', ['rating' => $rating, 'size' => 14])
-                    <span>Google Reviews</span>
-                </span>
-
+                {{-- Slide 1 says what this is before the hook: the category and the
+                     claim as the label, then the hook, then where and how much --}}
                 <div class="walk__slides">
                     <div class="walk__slide is-on" data-walk-slide>
+                        <p class="walk__eyebrow">Zimbabwe&rsquo;s first optical illusion experience</p>
                         <h1 class="walk__intro-title" id="hero-heading">
                             <span class="walk__row"><span>Your brain is about</span></span>
                             <span class="walk__row"><span>to be <span class="walk__accent">lied to.</span></span></span>
                         </h1>
-                        <p class="walk__intro-sub">Zimbabwe&rsquo;s first optical illusion experience, at {{ config('shiftreality.location.address') }}, {{ config('shiftreality.location.city') }}.</p>
+                        <p class="walk__intro-sub">Walk-through illusion rooms at {{ config('shiftreality.location.address') }}, {{ config('shiftreality.location.city') }}. Entry from ${{ $visit['price_from'] }}.</p>
                     </div>
                     @foreach (array_slice($heroSlides, 1) as $s)
                         <div class="walk__slide walk__slide--live" data-walk-slide aria-hidden="true">
@@ -116,10 +126,26 @@
                     @endforeach
                 </div>
 
+                {{-- The proof, right before the booking --}}
+                <span class="walk__rating" role="img" aria-label="Rated {{ $rating }} out of 5, based on Google Reviews">
+                    @include('partials.google-g', ['size' => 18, 'class' => 'walk__rating-g'])
+                    <span class="walk__rating-score">{{ number_format($rating, 1) }}</span>
+                    @include('partials.stars', ['rating' => $rating, 'size' => 14])
+                    <span>Google Reviews</span>
+                </span>
+
             </div>
 
-            {{-- Book right here: the card on the right (partials/hero-book) --}}
-            @include('partials.hero-book')
+            {{-- Book right here: a Book My Spot pill on the right that opens into the
+                 booking card (partials/hero-book; hero-book.js). Without JS, or when
+                 the server sent the card back with an error, it's open --}}
+            <div @class(['walk__booker', 'is-open' => $errors->hasAny(['date', 'time', 'people'])]) data-booker>
+                <button type="button" class="pill pill--amber pill--lg walk__open pill--book" data-booker-open aria-expanded="false" aria-controls="hero-book">
+                    <span>Book My Spot</span>
+                    <svg class="pill__arr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </button>
+                @include('partials.hero-book')
+            </div>
 
             {{-- Under the faint line (with two or more slides the line is the
                  bar's): every date and groups on /book; on phones, where the card
@@ -127,6 +153,8 @@
                  opens with them filled in --}}
             @php $openDays = collect($days)->filter(fn ($d) => $d['slots'])->values(); @endphp
             <div class="walk__cta">
+                {{-- Hero v2: the faint line is a horizon the tunnel drives (walk.js) --}}
+                @if ($heroV2)<span class="walk__horizon" aria-hidden="true" data-walk-horizon></span>@endif
                 <a href="{{ route('book') }}" class="walk__all">See all dates &amp; group visits <span aria-hidden="true">&rarr;</span></a>
                 @if ($openDays->isNotEmpty())
                     <form class="walk__quick" method="GET" action="{{ route('book') }}" aria-label="Start a booking">
@@ -146,7 +174,7 @@
                                 @endfor
                             </select>
                         </label>
-                        <button type="submit" class="pill pill--amber pill--lg walk__book"><span>Book My Spot</span><svg class="pill__arr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+                        <button type="submit" class="pill pill--amber pill--lg walk__book pill--book"><span>Book My Spot</span><svg class="pill__arr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
                     </form>
                 @endif
             </div>
@@ -200,9 +228,20 @@
             @endif
         </div>
 
+        {{-- Hero v2: pause / play for the photo tunnel (it moves on its own) --}}
+        @if ($heroV2)
+            <button type="button" class="walk__motion" data-walk-motion aria-pressed="false">
+                <svg class="walk__motion-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+                <svg class="walk__motion-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+                <span class="walk__motion-label" data-walk-motion-label>Pause</span>
+            </button>
+        @endif
+
         {{-- The well that never ends (stairwell.js): $heroBg, drawn inside itself,
              dimmed on the navy (walk.js) --}}
         <canvas class="walk__well is-on" aria-hidden="true" data-walk-well data-walk-bg
+                @isset($heroBg['kind']) data-kind="{{ $heroBg['kind'] }}" data-src-small="{{ asset($heroBg['src_small']) }}"
+                    data-fallback="{{ asset($heroBg['fallback']) }}" data-fallback-well='@json((object) $heroBg['fallback_well'])' @endisset
                 data-src="{{ asset($heroBg['src']) }}"
                 data-well='@json((object) $heroBg['well'])' data-glow='@json($heroBg['glow'])'></canvas>
 
@@ -211,6 +250,7 @@
             <img class="walk__slide-bg" data-walk-bg src="{{ asset($s['bg']) }}" alt="" aria-hidden="true" decoding="async" loading="lazy">
         @endforeach
 
+    </div>
     </div>
 </section>
 
@@ -238,7 +278,10 @@
                     Each room is designed to make you question something you've taken for granted your entire life.
                     You'll walk out differently than you walked in.
                 </p>
-                <a href="{{ route('experience') }}" class="rooms__more">Explore the rooms <span aria-hidden="true">&rarr;</span></a>
+                <a href="{{ route('experience') }}" class="pill pill--amber pill--lg" >
+                    <span>Explore the rooms</span>
+                    <svg class="pill__arr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </a>
             </div>
         </div>
 
@@ -330,6 +373,16 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
             </button>
         </div>
+
+        {{-- Pause / play for the autoplay (moments.js); its ring fills up to the next step --}}
+        <button type="button" class="moments__pause" data-moments-pause aria-pressed="false" aria-label="Pause the slideshow">
+            <svg class="moments__ring" viewBox="0 0 40 40" aria-hidden="true">
+                <circle cx="20" cy="20" r="19" pathLength="1"/>
+                <circle class="moments__ring-fill" cx="20" cy="20" r="19" pathLength="1"/>
+            </svg>
+            <svg class="moments__pause-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+            <svg class="moments__play-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+        </button>
     </div>
 </section>
 
@@ -426,7 +479,7 @@
                 <div class="reviews__ask">
                     <p>Ready to see it for yourself?</p>
                     <div class="reviews__actions">
-                        <a href="{{ route('book') }}" class="pill pill--amber"><span>Book My Spot</span><svg class="pill__arr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+                        <a href="{{ route('book') }}" class="pill pill--amber pill--book"><span>Book My Spot</span><svg class="pill__arr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
                         @if ($reviewsUrl)
                             <a href="{{ $reviewsUrl }}" class="reviews__all" target="_blank" rel="noopener">
                                 All reviews
@@ -491,10 +544,16 @@
      eyebrow, a photo and where we are. Right: the line, a paragraph, one
      white pill, a hairline and two numbers that count up. Facts only from
      config (days open a week, the Google rating) — no invented history.
-     The photo is ours: the walk-in kaleidoscope (config about_photo).
+     The photos are ours: the walk-in kaleidoscope (config about_photo), which
+     opens out of its logo as it scrolls in, then a slideshow of the rooms
+     (about_more): each next photo opens out of a triangle (about.js), with
+     the room's name and a pause button with a timer ring on the frame.
      ══════════════════════════════════════════════════════════ --}}
 @php
     $aboutPhoto = config('shiftreality.about_photo');
+    $aboutSlides = $aboutPhoto
+        ? collect([[$aboutPhoto[0], $aboutPhoto[1], 'Walk-in Kaleidoscope']])->merge(config('shiftreality.about_more', []))
+        : collect();
     $aboutRating = config('shiftreality.google_rating');
     $aboutDaysOpen = collect(config('shiftreality.hours'))->filter()->count();
     $aboutMinAge = config('shiftreality.visit.min_age');
@@ -505,13 +564,31 @@
         <div class="about__side">
             <p class="about__eyebrow">About Reality Shift</p>
             @if ($aboutPhoto)
-                <figure class="about__photo" data-reveal-at="{{ $aboutPhoto[2] ?? '50 40' }}">
-                    <img
-                        src="{{ asset($aboutPhoto[0]) }}"
-                        alt="{{ $aboutPhoto[1] }}"
-                        loading="lazy"
-                        decoding="async"
-                    >
+                <figure class="about__photo" data-reveal-at="{{ $aboutPhoto[2] ?? '50 40' }}" data-about-slides>
+                    <div class="about__frame">
+                        @foreach ($aboutSlides as $i => [$src, $alt, $name])
+                            <img @class(['about__slide', 'is-on' => $i === 0])
+                                 src="{{ asset($src) }}"
+                                 srcset="{{ asset($src) }} 800w, {{ asset(str_replace('-800.', '-1600.', $src)) }} 1600w"
+                                 sizes="(max-width: 900px) 90vw, 34rem"
+                                 alt="{{ $alt }}" data-name="{{ $name }}"
+                                 @if ($i) aria-hidden="true" @endif
+                                 loading="lazy" decoding="async">
+                        @endforeach
+                    </div>
+                    @if ($aboutSlides->count() > 1)
+                        <figcaption class="about__caption">
+                            <span class="about__name" data-about-name aria-live="off">{{ $aboutSlides[0][2] }}</span>
+                            <button type="button" class="about__pause" data-about-pause aria-pressed="false" aria-label="Pause the slideshow">
+                                <svg class="about__ring" viewBox="0 0 40 40" aria-hidden="true">
+                                    <circle cx="20" cy="20" r="19" pathLength="1"/>
+                                    <circle class="about__ring-fill" cx="20" cy="20" r="19" pathLength="1"/>
+                                </svg>
+                                <svg class="about__pause-icon" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+                                <svg class="about__play-icon" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+                            </button>
+                        </figcaption>
+                    @endif
                 </figure>
             @endif
             <p class="about__where">
@@ -594,7 +671,7 @@
                     @endif
                     <span class="ticket__unit">{{ $ticket['unit'] }}</span>
                 </p>
-                <a href="{{ route('book') }}" class="pill pill--amber pill--lg ticket__pill">
+                <a href="{{ route('book') }}" class="pill pill--amber pill--lg ticket__pill pill--book">
                     <span>Book My Spot</span>
                     <svg class="pill__arr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                 </a>
@@ -661,28 +738,76 @@
     <div class="container">
       <div class="faq-home__pin" data-faq-pin>
 
-        <div class="faq-home__intro">
-            <p class="faq-home__eyebrow">FAQ</p>
-            <h2 class="faq-home__title" id="faq-heading" data-split>Good to know.</h2>
-            <p class="faq-home__sub">The questions people ask most before they book.</p>
-        </div>
+        {{-- Left: the index. The heading, the questions (each still holds its
+             answer for screen readers and phones), where the scroll is, and
+             a way out for a question that isn't here --}}
+        <div class="faq-home__index">
+            <div class="faq-home__intro">
+                <p class="faq-home__eyebrow">FAQ</p>
+                <h2 class="faq-home__title" id="faq-heading" data-split>Good to know.</h2>
+                <p class="faq-home__sub">The questions people ask most before they book.</p>
+            </div>
 
-        <div class="faq faq-home__list" role="list" data-faq-scroll>
-            @foreach ($faq as $i => $item)
-                <div class="faq__item is-open" role="listitem">
-                    <button class="faq__question" aria-expanded="true" aria-controls="faq-a-{{ $i }}" id="faq-q-{{ $i }}">
-                        <span class="faq-home__num" aria-hidden="true">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                        <span class="faq-home__q">{{ $item['question'] }}</span>
-                        <span class="faq__icon" aria-hidden="true"></span>
-                    </button>
-                    <div class="faq__answer" id="faq-a-{{ $i }}" role="region" aria-labelledby="faq-q-{{ $i }}">
-                        <div class="faq__answer-clip">
-                            <p class="faq__answer-inner">{{ $item['answer'] }}</p>
+            <div class="faq faq-home__list" role="list" data-faq-scroll>
+                @foreach ($faq as $i => $item)
+                    <div class="faq__item is-open" role="listitem">
+                        <button class="faq__question" aria-expanded="true" aria-controls="faq-a-{{ $i }}" id="faq-q-{{ $i }}">
+                            <span class="faq-home__num" aria-hidden="true">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="faq-home__q">{{ $item['question'] }}</span>
+                            <span class="faq__icon" aria-hidden="true"></span>
+                        </button>
+                        <div class="faq__answer" id="faq-a-{{ $i }}" role="region" aria-labelledby="faq-q-{{ $i }}">
+                            <div class="faq__answer-clip">
+                                @isset($item['photo'])
+                                    <img class="faq-home__strip" src="{{ asset($item['photo'].'-800.webp') }}" alt="" loading="lazy" decoding="async" width="800" height="400">
+                                @endisset
+                                <p class="faq__answer-inner">{{ $item['answer'] }}</p>
+                            </div>
                         </div>
                     </div>
+                @endforeach
+            </div>
+
+            {{-- Where the scroll is in the questions (faq-pin.js fills it) --}}
+            <div class="faq-home__progress" aria-hidden="true" data-faq-progress>
+                <span class="faq-home__count"><span data-faq-at>01</span> / {{ str_pad(count($faq), 2, '0', STR_PAD_LEFT) }}</span>
+                <span class="faq-home__bar"><span data-faq-fill></span></span>
+            </div>
+
+            <div class="faq-home__ask">
+                <p class="faq-home__ask-line">Still wondering? Message us on WhatsApp.</p>
+                <div class="faq-home__ask-actions">
+                    <a href="https://wa.me/{{ config('shiftreality.contact.whatsapp') }}" class="pill pill--amber pill--lg" target="_blank" rel="noopener">
+                        <span>Ask on WhatsApp</span>
+                        <svg class="pill__arr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    </a>
+                    <a href="{{ route('faq') }}" class="faq-home__all">All questions</a>
                 </div>
-            @endforeach
+            </div>
         </div>
+
+        {{-- Right: the stage (wide screens, in motion). The open question's
+             photo, and its answer on a flat navy panel at the foot; the next
+             photo opens out of a triangle as the scroll moves on (faq-pin.js).
+             A copy of the answers above, so hidden from screen readers --}}
+        <figure class="faq-home__stage" aria-hidden="true" data-faq-stage>
+            @foreach ($faq as $i => $item)
+                @isset($item['photo'])
+                    <img @class(['faq-home__photo', 'is-on' => $i === 0])
+                         src="{{ asset($item['photo'].'-1600.webp') }}"
+                         srcset="{{ asset($item['photo'].'-800.webp') }} 800w, {{ asset($item['photo'].'-1600.webp') }} 1600w"
+                         sizes="(min-width: 1024px) 45vw, 1px" alt="" loading="lazy" decoding="async">
+                @endisset
+            @endforeach
+            <figcaption class="faq-home__panel">
+                @foreach ($faq as $i => $item)
+                    <span @class(['faq-home__answer', 'is-on' => $i === 0])>
+                        <span class="faq-home__answer-num">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                        <span class="faq-home__answer-text">{{ $item['answer'] }}</span>
+                    </span>
+                @endforeach
+            </figcaption>
+        </figure>
 
       </div>
 

@@ -16,6 +16,8 @@ const COUNTER  = 0.14;    // a photo slides inside its card against the card's m
 const DRIFT    = 0.05;    // …and drifts up inside it as the section scrolls past (share of the card)
 const BLEED    = 1.14;    // the photo is this much bigger than its card, so neither move shows an edge
 const KB       = [0.05, 9000];  // the middle photo slowly eases in this much, over this long (ms)
+const AUTO     = 3500;    // it steps on by itself this long after the last step (ms)…
+const AUTO_FAN = 0.95;    // …once the deck has fanned out this far
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease  = (t) => 1 - Math.pow(1 - t, 3);
@@ -24,7 +26,13 @@ const ease  = (t) => 1 - Math.pow(1 - t, 3);
  * Visitor moments carousel, after Artora's "Permanent Collections": the
  * current photo big in the middle, its neighbours smaller and behind it on
  * each side. Prev / next, a click on a side photo, a swipe or the arrow keys
- * move it one step; it never moves on its own.
+ * move it one step, and it steps on by itself every AUTO ms (3.5s) (the user asked
+ * for it, 2026-12-17). The clock waits while the pointer is over it, while
+ * it holds keyboard focus, when the tab is hidden or it's off screen, and a
+ * manual step starts it again. The pause button stops it until pressed
+ * again; its ring fills up to the next step. While it plays by itself the
+ * caption isn't announced (aria-live off), only when paused or held.
+ * Reduced motion: it never moves on its own, and the button is hidden.
  * In motion: scrolling to it fans the deck out from a pile (and folds it
  * back going up), each photo drifting inside its card for depth; a step
  * glides, the cards settling one after another, each photo sliding against
@@ -47,6 +55,10 @@ export function initMoments() {
     // Each card: where it's going (a signed step from the middle) and where it's drawn
     const cards = slides.map((el) => ({ el, img: el.querySelector('img'), to: 0, at: 0 }));
     let current = 0, since = performance.now();
+    let lastStep = since;      // the autoplay clock: when the current wait began
+    let held = false;          // the pointer or keyboard focus is on it
+    let paused = false;        // the pause button is pressed
+    let heldFor = 0;           // how far into the wait it was when held, to resume from there
 
     const relOf = (k) => {
         let rel = (k - current) % n;
@@ -103,7 +115,8 @@ export function initMoments() {
 
     const go = (d) => {
         current = (current + d + n) % n;
-        since = performance.now();
+        since = lastStep = performance.now();
+        heldFor = 0;
         place(reduced);
         const slide = slides[current];
         roll(metaBox, slide.dataset.meta);
@@ -175,6 +188,58 @@ export function initMoments() {
         x0 = null;
         if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
     });
+
+    // Autoplay, ticking every frame while it's on screen (the ring follows the clock)
+    const pauseBtn = root.querySelector('[data-moments-pause]');
+    const caption  = root.querySelector('.moments__caption');
+    const live = () => caption?.setAttribute('aria-live', paused || held ? 'polite' : 'off');
+    let ticker = 0;
+    const tick = (now) => {
+        ticker = 0;
+        if (!seen || document.hidden) return;   // the IntersectionObserver / visibilitychange start it again
+        let p = 0;
+        if (paused || held) p = heldFor / AUTO;
+        else if (fan < AUTO_FAN) lastStep = now;   // the wait starts once the deck has fanned out
+        else {
+            p = (now - lastStep) / AUTO;
+            if (p >= 1) { go(1); p = 0; }
+        }
+        pauseBtn?.style.setProperty('--auto', Math.min(1, p).toFixed(4));
+        ticker = requestAnimationFrame(tick);
+    };
+    const run = () => { if (!ticker && !reduced) ticker = requestAnimationFrame(tick); };
+    const restart = () => { lastStep = performance.now(); heldFor = 0; };
+
+    if (!reduced) {
+        const hold = (on) => {
+            if (on === held) return;
+            const now = performance.now();
+            if (on && !paused) heldFor = Math.min(AUTO, now - lastStep);
+            if (!on && !paused) lastStep = now - heldFor;   // carry on from where it stopped
+            held = on;
+            live();
+        };
+        root.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hold(true); });
+        root.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hold(false); });
+        root.addEventListener('focusin', () => hold(true));
+        root.addEventListener('focusout', (e) => { if (!root.contains(e.relatedTarget)) hold(false); });
+
+        pauseBtn?.addEventListener('click', () => {
+            const now = performance.now();
+            if (!paused && !held) heldFor = Math.min(AUTO, now - lastStep);
+            paused = !paused;
+            if (!paused && !held) lastStep = now - heldFor;
+            pauseBtn.setAttribute('aria-pressed', String(paused));
+            pauseBtn.setAttribute('aria-label', paused ? 'Play the slideshow' : 'Pause the slideshow');
+            live();
+        });
+
+        // Off screen or in a hidden tab the wait starts over
+        new IntersectionObserver(([e]) => { if (e.isIntersecting) { if (!paused && !held) restart(); run(); } }, { rootMargin: '10% 0px' })
+            .observe(section);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!paused && !held) restart(); run(); } });
+        live();
+    }
 
     place(true);
     draw(performance.now());

@@ -133,6 +133,14 @@ return [
     // The About section's photo: [image (≥ 700px wide), alt, where it opens from as it
     // scrolls in (x y, % of its frame: on the logo)]. The walk-in kaleidoscope, shared with Visitor Moments
     'about_photo' => ['images/moments/walk-in-kaleidoscope-800.webp', 'The walk-in kaleidoscope: a triangular mirrored tunnel with the Reality Shift logo on its back wall, lit by LED strips', '50 40'],
+    // …and the photos the About slideshow turns to after it (2026-12-17): [image, alt,
+    // the name its caption shows]. Our visitors' photos, the same 800×868 crop as the frame
+    'about_more' => [
+        ['images/moments/symmetry-mirror-room-800.webp',       'A visitor posing in the Symmetry Room, its mirrors doubling him', 'Symmetry Room'],
+        ['images/moments/tilted-room-lean-800.webp',           'Visitors leaning at an impossible angle in the Tilted Room', 'Tilted Room'],
+        ['images/moments/infinity-mirror-room-800.webp',       'A visitor doing a handstand in the mirrored Infinity Room', 'Infinity Room'],
+        ['images/moments/upside-down-room-handstand-800.webp', 'A visitor who seems to stand on the ceiling of the Upside Down Room', 'Upside Down Room'],
+    ],
 
     // Every room by name, as the visit band lists them ("The rooms", beside its
     // headline). Longer than 'shifts', which only holds the rooms with a card.
@@ -307,30 +315,45 @@ return [
         ],
     ],
 
+    // Home FAQ: each answer's photo (path without its -800 / -1600.webp) and alt.
+    // Real visitor photos only (the reception image is a render). The location
+    // one waits on a real photo of the Westgate entrance
     'faq' => [
         [
             'question' => 'How much does it cost?',
             'answer'   => 'Entry is $15 per person. Group rates and special packages are available. Contact us for details.',
+            'photo'    => 'images/moments/tilted-room-lean',
+            'alt'      => 'Visitors leaning in the Tilted Room',
         ],
         [
             'question' => 'Do I need to book in advance?',
             'answer'   => 'We strongly recommend booking ahead, especially on weekends and public holidays. Walk-ins are welcome subject to availability.',
+            'photo'    => 'images/moments/symmetry-room-star-jump',
+            'alt'      => 'A visitor mid star jump in the Symmetry Room',
         ],
         [
             'question' => 'Is Reality Shift suitable for children?',
             'answer'   => 'Absolutely. Reality Shift is designed for ages 5 and up. Comfortable shoes are recommended for some installations.',
+            'photo'    => 'images/rooms/beuchet',
+            'alt'      => 'A visitor towering over her friend in the Beuchet Chair illusion',
         ],
         [
             'question' => 'How long does the experience take?',
             'answer'   => 'Most visitors spend between 1.5 and 2.5 hours. There\'s no rush. Explore at your own pace.',
+            'photo'    => 'images/rooms/infinity',
+            'alt'      => 'The Infinity Room',
         ],
         [
             'question' => 'Can I take photos inside?',
             'answer'   => 'Yes, and we encourage it. Reality Shift was designed to be shared. Some installations are practically made for your camera.',
+            'photo'    => 'images/moments/kaleidoscope-floor-pose',
+            'alt'      => 'A visitor posing for a photo on the kaleidoscope floor',
         ],
         [
             'question' => 'Where are you located?',
             'answer'   => 'We are at Westgate Shopping Complex, Harare. Contact us on 0790034005 or '.env('CONTACT_EMAIL', 'booking@realityshift.co.zw').' for directions.',
+            'photo'    => 'images/moments/walk-in-kaleidoscope',
+            'alt'      => 'The walk-in kaleidoscope',
         ],
     ],
 

@@ -39,6 +39,9 @@
     @yield('structured_data')
 
     {{-- ── Vite Assets ────────────────────────────────────────────── --}}
+    {{-- Satoshi starts with the page, not after the CSS asks for it, so the
+         headline doesn't draw in the fallback first --}}
+    <link rel="preload" href="{{ Vite::asset('resources/fonts/satoshi/Satoshi-Variable.woff2') }}" as="font" type="font/woff2" crossorigin>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     {{-- ── Analytics placeholder ─────────────────────────────────── --}}

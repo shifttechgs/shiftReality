@@ -9,7 +9,13 @@ import { prefersReducedMotion, clamp } from '../utils/motion.js';
  * rises line by line from behind masks, the pill,
  * the stats' hairline draws across and the numbers (count-up.js) follow;
  * the map pin drops in by the address.
- * Reduced motion / no JS: all simply there.
+ * Once open, the frame is a slideshow of the rooms (2026-12-17): every AUTO ms
+ * the next photo opens out of a small triangle in the middle until it holds
+ * the frame, and the room's name on the frame changes. The clock waits while
+ * the pointer or keyboard focus is on the photo (and carries on from where it
+ * stopped), off screen and in a hidden tab; the pause button stops it, and
+ * its ring fills up to the next photo.
+ * Reduced motion / no JS: all simply there, the first photo only.
  */
 const OPEN   = [0.92, 0.3];   // the photo opens as its top goes from 92% to 30% of the screen…
 const START  = 0.09;          // …from a triangle this big (its circumradius, a share of the frame's width)
@@ -17,6 +23,8 @@ const ZOOM   = [1.3, 1.1];    // the picture settles from this scale to this as 
 const DRIFT  = 0.05;          // then drifts this much inside the frame (a share of its height)
 const FOLLOW = 0.1;           // how fast it catches up with the scroll, per frame
 const SHOWN  = 2600;          // ms after the words come in that the intro goes back to plain text
+const AUTO   = 3500;          // the slideshow's wait on each photo (ms)…
+const SWAP   = 1900;          // …and how long the next one takes to open (ms, as the CSS)
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -75,8 +83,9 @@ export function initAbout() {
 
     // ── The photo, opening out of a triangle on its logo ──
     const photo = root.querySelector('.about__photo');
-    const img = photo?.querySelector('img');
+    const img = photo?.querySelector('.about__frame');   // the frame opens, with every slide in it
     if (!img) return;
+    const slideshow = initSlides(photo);
     const [ax, ay] = (photo.dataset.revealAt || '50 40').split(' ').map((v) => Number(v) / 100);
 
     let q = 0, raf = 0, seen = false;
@@ -100,11 +109,92 @@ export function initAbout() {
         img.style.transformOrigin = `${(ax * 100).toFixed(1)}% ${(ay * 100).toFixed(1)}%`;
         img.style.transform = `translateY(${(-pass * DRIFT * 100).toFixed(2)}%) scale(${zoom.toFixed(4)})`;
 
+        slideshow?.tick(e >= 1);
         if (seen) raf = requestAnimationFrame(draw);
     };
     new IntersectionObserver(([e]) => {
         seen = e.isIntersecting;
+        if (seen) slideshow?.restart();   // coming back on screen, the wait starts over
         if (seen && !raf) raf = requestAnimationFrame(draw);
     }, { rootMargin: '15% 0px' }).observe(photo);
     draw();
+}
+
+// The slideshow in the frame: tick(open) runs every frame while it's on screen
+function initSlides(photo) {
+    const slides = [...photo.querySelectorAll('.about__slide')];
+    const n = slides.length;
+    if (n < 2) return null;
+    const name = photo.querySelector('[data-about-name]');
+    const btn  = photo.querySelector('[data-about-pause]');
+
+    let current = 0, lastStep = performance.now(), heldFor = 0;
+    let held = false, paused = false, busy = false;
+
+    const go = async () => {
+        busy = true;
+        const was = slides[current];
+        current = (current + 1) % n;
+        const next = slides[current];
+        try { await next.decode(); } catch { /* shows when it can */ }
+
+        slides.forEach((s) => s !== was && s.classList.remove('is-prev'));
+        was.classList.remove('is-on');
+        was.classList.add('is-prev');
+        was.setAttribute('aria-hidden', 'true');
+        next.classList.add('is-before', 'is-on');
+        next.removeAttribute('aria-hidden');
+        void next.offsetWidth;
+        next.classList.remove('is-before');
+
+        if (name) {
+            name.classList.add('is-swapping');
+            setTimeout(() => { name.textContent = next.dataset.name; name.classList.remove('is-swapping'); }, 400);
+        }
+        setTimeout(() => { if (slides[current] !== was) was.classList.remove('is-prev'); }, SWAP);
+        lastStep = performance.now();
+        heldFor = 0;
+        busy = false;
+    };
+
+    const live = () => name?.setAttribute('aria-live', paused || held ? 'polite' : 'off');
+    const hold = (on) => {
+        if (on === held) return;
+        const now = performance.now();
+        if (on && !paused) heldFor = Math.min(AUTO, now - lastStep);
+        if (!on && !paused) lastStep = now - heldFor;   // carry on from where it stopped
+        held = on;
+        live();
+    };
+    photo.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hold(true); });
+    photo.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hold(false); });
+    photo.addEventListener('focusin', () => hold(true));
+    photo.addEventListener('focusout', (e) => { if (!photo.contains(e.relatedTarget)) hold(false); });
+    btn?.addEventListener('click', () => {
+        const now = performance.now();
+        if (!paused && !held) heldFor = Math.min(AUTO, now - lastStep);
+        paused = !paused;
+        if (!paused && !held) lastStep = now - heldFor;
+        btn.setAttribute('aria-pressed', String(paused));
+        btn.setAttribute('aria-label', paused ? 'Play the slideshow' : 'Pause the slideshow');
+        live();
+    });
+
+    const restart = () => { if (!paused && !held) { lastStep = performance.now(); heldFor = 0; } };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) restart(); });
+
+    return {
+        restart,
+        tick(open) {
+            const now = performance.now();
+            let p = 0;
+            if (paused || held) p = heldFor / AUTO;
+            else if (!open || busy) lastStep = now;   // the wait starts once the photo has opened
+            else {
+                p = (now - lastStep) / AUTO;
+                if (p >= 1) { go(); p = 0; }
+            }
+            btn?.style.setProperty('--auto', Math.min(1, p).toFixed(4));
+        },
+    };
 }

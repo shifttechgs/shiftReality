@@ -46,6 +46,17 @@ export function initFooterMotion() {
     let visible = false;
     new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(footer);
 
+    // Hovered letters show a visitor photo inside them (CSS ::after). The
+    // photos are only fetched once the footer is near, and only with a mouse
+    if (mark && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        new IntersectionObserver(([entry], io) => {
+            if (!entry.isIntersecting) return;
+            letters.forEach((el) => { if (el.dataset.img) el.style.setProperty('--img', `url("${el.dataset.img}")`); });
+            mark.classList.add('has-photos');
+            io.disconnect();
+        }, { rootMargin: '50% 0px' }).observe(footer);
+    }
+
     const frame = () => {
         requestAnimationFrame(frame);
         if (!visible) return;

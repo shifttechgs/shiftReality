@@ -1,17 +1,26 @@
 @import 'tailwindcss';
 
+/* Satoshi (Fontshare, ITF Free Font License): self-hosted, one variable file
+   for every weight, so every device draws the same face (preloaded in the layout) */
+@font-face {
+    font-family: 'Satoshi';
+    src: url('../fonts/satoshi/Satoshi-Variable.woff2') format('woff2');
+    font-weight: 300 900;
+    font-style: normal;
+    font-display: swap;
+}
+
 /* ============================================================
    DESIGN TOKENS — Reality Shift
    ============================================================ */
 @theme {
-    /* Typography — Helvetica throughout. It's licensed, so it isn't bundled:
-       Apple devices draw the real Helvetica (Neue); Windows and Android get
-       Arial, drawn to Helvetica's widths */
-    --font-helvetica: 'Helvetica Neue', Helvetica, Arial, 'Nimbus Sans', 'Liberation Sans', sans-serif;
-    --font-heading: var(--font-helvetica);
-    --font-display: var(--font-helvetica);
-    --font-sans:    var(--font-helvetica);
-    --font-mono:    var(--font-helvetica);
+    /* Typography — Satoshi throughout, self-hosted (above). The fallbacks only
+       show for the moment before it arrives */
+    --font-satoshi: 'Satoshi', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --font-heading: var(--font-satoshi);
+    --font-display: var(--font-satoshi);
+    --font-sans:    var(--font-satoshi);
+    --font-mono:    var(--font-satoshi);
 
     /* Brand palette — WHITE THEME · Logo colors: navy #0C1A3E · blue #1855E8 */
     --color-sr-bg:              #FFFFFF;
@@ -78,7 +87,6 @@
         scroll-behavior: smooth;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
-        font-feature-settings: 'cv02','cv03','cv04','cv11';
     }
 
     /* Lenis drives smooth scrolling once loaded — native smooth fights it */
@@ -479,12 +487,7 @@
 :is(.has-hero-photo .nav, .nav.is-more-open):not(.nav--scrolled):not(.is-open) .nav__link { color: var(--color-sr-on-dark); }
 :is(.has-hero-photo .nav, .nav.is-more-open):not(.nav--scrolled):not(.is-open) .nav__link:hover { color: #ffffff; }
 
-/* On navy: the white pill (navy chip, white arrow; hover swaps them) */
-:is(.has-hero-photo .nav, .nav.is-more-open):not(.nav--scrolled):not(.is-open) .nav__cta {
-    --pill-bg: #ffffff;
-    --pill-fg: var(--color-sr-deep);
-}
-
+/* On navy the Book pill stays brand blue (.pill--book), like everywhere */
 :is(.has-hero-photo .nav, .nav.is-more-open):not(.nav--scrolled):not(.is-open) .nav__toggle-bar { background: #ffffff; }
 
 /* Six links + logo + Book need ~1024px; below that, use the overlay */
@@ -905,7 +908,7 @@
     max-width: 60ch;
     padding-bottom: 1.5rem;
     padding-right: 3.5rem;   /* stays clear of the icon column */
-    font-size: 0.9375rem;
+    font-size: 1.0625rem;
     line-height: 1.7;
     color: var(--color-sr-muted);
 }
@@ -1120,37 +1123,77 @@
     border-radius: var(--radius-tag);
 }
 
-/* Watermark: the name, cropped by the bottom edge */
+/* Watermark: the name in the logo's lettering (wide bold capitals, the
+   triangle A and the slash I in pale blue), cropped a little by the bottom
+   edge. It runs the full width between the page's edges (--head-edge, in vw
+   here: a % inside font-size would mean a share of the font size) */
 .footer__watermark {
-    margin-bottom: -0.2em;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0 max(1.5rem, 5.83vw, (100vw - 1760px) / 2) -0.04em;
     font-family: var(--font-heading);
-    /* the name runs the full width between the page's edges (--head-edge, in
-       vw here: a % inside font-size would mean a share of the font size) */
-    font-size: calc((100vw - 2 * max(1.5rem, 5.83vw, (100vw - 1760px) / 2)) / 5.3);
+    font-size: calc((100vw - 2 * max(1.5rem, 5.83vw, (100vw - 1760px) / 2)) / 9.75);
     font-weight: 700;
-    line-height: 0.9;
-    letter-spacing: -0.045em;   /* a touch looser than at 400: bold letters would touch */
-    text-align: center;
+    line-height: 1;
+    text-transform: uppercase;
     white-space: nowrap;
-    /* a faint fill, not an outline: outlines show the font's overlapping contours.
-       Both words the same colour. */
     color: rgba(255, 255, 255, 0.08);
     user-select: none;
     pointer-events: none;
 }
 
-.footer__watermark em { font-style: normal; }
-
-/* Split letters (footer-motion.js): rise as the footer is uncovered,
-   lift and brighten near the cursor via --lit */
-.footer__wm-word { white-space: nowrap; }
+/* each word spreads its letters evenly, like the logo's wide tracking */
+.footer__wm-word {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 0.2em;
+    align-items: baseline;
+    white-space: nowrap;
+}
 
 .footer__wm-l {
     display: inline-block;
     color: rgb(255 255 255 / calc(0.08 + var(--lit, 0) * 0.12));
 }
+/* the logo's two blue marks */
+.footer__wm-l--brand { color: rgb(184 203 247 / calc(0.22 + var(--lit, 0) * 0.2)); }
+.footer__wm-glyph { display: block; height: 0.71em; width: auto; fill: currentColor; }
+.footer__wm-glyph--a { width: 0.81em; }
+.footer__wm-glyph--i { width: 0.45em; }
 
 .footer__watermark.is-driven .footer__wm-l { will-change: transform; }
+
+/* Hovered (mouse only), a letter shows a real visitor photo inside its own
+   shape: a plain fade, no glow, no zoom. The photo is a layer over the
+   letter, clipped to the text (or, for the triangle and the slash, masked
+   to their shape); footer-motion.js sets --img once the footer is near */
+@media (hover: hover) and (pointer: fine) {
+    .footer__watermark.has-photos .footer__wm-l { position: relative; pointer-events: auto; cursor: default; }
+    .footer__watermark.has-photos .footer__wm-l::after {
+        content: attr(data-ch);
+        position: absolute;
+        inset: 0;
+        background: var(--img) center / cover no-repeat;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        opacity: 0;
+        transition: opacity 0.35s var(--ease-out);
+    }
+    .footer__watermark.has-photos .footer__wm-l--brand::after {
+        content: '';
+        inset: auto 0 0;
+        height: 0.71em;
+        -webkit-background-clip: border-box;
+        background-clip: border-box;
+        -webkit-mask: var(--shape) center / 100% 100% no-repeat;
+        mask: var(--shape) center / 100% 100% no-repeat;
+    }
+    .footer__wm-l--a { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 88'%3E%3Cpath fill-rule='evenodd' d='M50 0 100 88H0Z M50 34 70.5 70H29.5Z'/%3E%3C/svg%3E"); }
+    .footer__wm-l--i { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 88'%3E%3Cpath d='M38 0h18L18 88H0Z'/%3E%3C/svg%3E"); }
+    .footer__watermark.has-photos .footer__wm-l:hover::after { opacity: 1; }
+}
 
 /* ── Footer reveal ("curtain") ──────────────────────────────
    The page is a sheet lying over the footer. Its straight bottom
@@ -1518,6 +1561,25 @@
 /* Palettes */
 .pill--amber { /* navy (defaults) */ }
 
+/* Book My Spot, everywhere: the brand blue is the site's 10%, kept for the
+   one action (60 white, 30 navy, 10 blue; 2026-12-17). Repeated class so
+   it wins over the sections that recolour their pills. White on #1855E8 is
+   about 5.6:1. Hover settles to navy */
+.pill--book.pill--book.pill--book {
+    --pill-bg: var(--color-sr-accent);
+    --pill-fg: #ffffff;
+    background: var(--pill-bg);
+    color: var(--pill-fg);
+    border-color: var(--pill-bg);
+}
+.pill--book.pill--book.pill--book:hover {
+    background: var(--color-sr-text);
+    border-color: var(--color-sr-text);
+    color: #ffffff;
+}
+.pill--book.pill--book.pill--book .pill__arr { background: #ffffff; color: var(--color-sr-accent); }
+.pill--book.pill--book.pill--book:hover .pill__arr { background: #ffffff; color: var(--color-sr-text); }
+
 .pill--lg  { --pill-chip: 34px; font-size: 1rem; }
 .pill--xl  { --pill-chip: 38px; padding: 9px 9px 9px 24px; font-size: 1.0625rem; }
 
@@ -1621,7 +1683,7 @@
 
 .pricing__sub {
     max-width: 44ch;
-    font-size: clamp(0.9375rem, 1.3vw, 1.0625rem);
+    font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
     line-height: 1.7;
     color: var(--color-sr-muted);
 }
@@ -1818,7 +1880,7 @@
 
 .group-strip__line {
     margin-top: 0.5rem;
-    font-size: 0.9375rem;
+    font-size: 1.0625rem;
     line-height: 1.6;
     color: var(--color-sr-muted);
 }
@@ -2192,26 +2254,24 @@
 
 /* ============================================================
    FAQ (home), scoped as .faq-home; /pricing keeps .faq-section
-   Centred: the eyebrow, heading and line, then the questions as hairline
-   rows (number · question · plus), the open one's number and question in
-   blue. The section holds still while the scroll walks down them, one
-   answer open at a time (faq-pin.js).
+   Index and stage (2026-12-17). Left, the index: label, heading, the six
+   questions as numbered hairline rows, a counter with a line that fills,
+   and a way out (WhatsApp, all questions). Right, the stage: the open
+   question's photo with its answer on a flat navy panel at the foot. The
+   section holds still while the scroll walks the questions (faq-pin.js);
+   each step opens the next photo out of a triangle (the About slideshow's
+   transition) and swaps the answer. Below 1024px, or without motion, it's
+   the plain accordion (on phones each answer shows its photo above it).
    ============================================================ */
 .faq-home {
     /* white after the white pricing: the pricing's own bottom space is the gap */
     padding-block: clamp(0.5rem, 1vw, 1rem) clamp(4.5rem, 8vw, 7rem);
     background: var(--color-sr-bg);
 }
+.faq-home__pin { padding-block: 1rem; background: var(--color-sr-bg); }
+.faq-home__index { max-width: 52rem; display: flex; flex-direction: column; }
 
-.faq-home__intro {
-    max-width: 40rem;
-    margin: 0 auto clamp(2.75rem, 5vw, 4rem);
-    text-align: center;
-}
 .faq-home__eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.625rem;
     margin-bottom: 1.25rem;
     font-size: 0.8125rem;
     letter-spacing: 0.14em;
@@ -2225,18 +2285,20 @@
     letter-spacing: -0.04em;
 }
 .faq-home__sub {
-    margin-top: 1.25rem;
-    font-size: clamp(1rem, 1.4vw, 1.125rem);
-    line-height: 1.65;
+    margin-top: 1rem;
+    font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+    line-height: 1.6;
     color: var(--color-sr-muted);
 }
 
-/* The questions: hairline rows, the last one closed off too */
+/* The questions: hairline rows, closed off top and bottom */
 .faq-home__list {
-    max-width: 52rem;
-    margin-inline: auto;
+    margin-top: clamp(1.75rem, 3.5vw, 2.75rem);
+    border-top: 1px solid var(--color-sr-wire);
     border-bottom: 1px solid var(--color-sr-wire);
 }
+.faq-home__list .faq__item { position: relative; }
+.faq-home__list .faq__item:first-child { border-top: 0; }
 .faq-home .faq__question {
     gap: 1.5rem;
     padding: clamp(1.5rem, 2.4vw, 1.875rem) 0;
@@ -2246,7 +2308,6 @@
 .faq-home__num {
     flex-shrink: 0;
     width: 2rem;
-    font-family: var(--font-sans);
     font-size: 0.8125rem;
     letter-spacing: 0.04em;
     color: var(--color-sr-muted-2);
@@ -2254,35 +2315,206 @@
     transition: color var(--duration-fast) var(--ease-out);
 }
 .faq-home__q { flex: 1; transition: color var(--duration-fast) var(--ease-out); }
-.faq-home .faq__item.is-open .faq-home__num,
-.faq-home .faq__item.is-open .faq-home__q { color: var(--color-sr-accent); }
+.faq-home .faq__item.is-open .faq-home__num { color: var(--color-sr-accent); }
+.faq-home .faq__item.is-open .faq-home__q { color: var(--color-sr-text); font-weight: 500; }
+.faq-home--live .faq__item:not(.is-open) .faq-home__q { color: var(--color-sr-muted); }
+.faq-home--live .faq__item:not(.is-open) .faq__question:hover .faq-home__q { color: var(--color-sr-text); }
 
-/* The answer lines up under the question, past the number, and runs the
-   full width of the row; it unfolds a little slower here, as you read down */
+/* The answer lines up under the question, past the number */
 .faq-home .faq__answer-inner {
     padding: 0 0 clamp(1.5rem, 2.4vw, 2rem) 3.5rem;
-    font-size: 1rem;
+    font-size: 1.0625rem;
     line-height: 1.7;
     color: var(--color-sr-muted);
 }
 .faq-home .faq__answer { transition-duration: 0.6s, 0s; }
 .faq-home .faq__answer-inner { transition: opacity 0.5s var(--ease-out) 0.15s, translate 0.6s var(--ease-out) 0.1s; }
 .faq-home .faq__item:not(.is-open) .faq__answer-inner { opacity: 0; translate: 0 -0.5rem; transition-delay: 0s; }
+.faq-home__strip { display: none; }
 
-/* In motion the section holds still while the scroll walks down the
-   questions (faq-pin.js), so it has to fit one screen: tighter rows, a
-   smaller intro gap; the closed questions step back so the open one leads */
-.faq-home__pin { padding-block: 1rem; background: var(--color-sr-bg); }
-.faq-home--live .faq-home__intro { margin-bottom: clamp(1.75rem, 3.5vw, 2.75rem); }
-.faq-home--live .faq__question { padding-block: clamp(1rem, 1.7vw, 1.3rem); }
-.faq-home--live .faq__item:not(.is-open) .faq-home__q { color: var(--color-sr-muted); }
-.faq-home--live .faq__item:not(.is-open) .faq__question:hover .faq-home__q { color: var(--color-sr-text); }
+/* The counter: which question, and how far through them (only while the
+   section is pinned, when the scroll is what moves them) */
+.faq-home__progress {
+    display: none;
+    align-items: center;
+    gap: 1rem;
+    width: 16rem;
+    margin-top: 1.5rem;
+    font-size: 0.8125rem;
+    letter-spacing: 0.04em;
+    color: var(--color-sr-muted);
+    font-variant-numeric: tabular-nums;
+}
+.faq-home__pin.is-pinned .faq-home__progress { display: flex; }
+.faq-home__count > span { color: var(--color-sr-accent); }
+.faq-home__bar { position: relative; flex: 1; height: 1px; background: var(--color-sr-wire); overflow: hidden; }
+.faq-home__bar > span {
+    position: absolute;
+    inset: 0;
+    background: var(--color-sr-accent);
+    transform: scaleX(0);
+    transform-origin: left center;
+}
 
+/* A question that isn't here */
+.faq-home__ask { margin-top: clamp(1.75rem, 4vw, 2.5rem); }
+.faq-home__ask-line { font-size: 1.0625rem; color: var(--color-sr-text); }
+.faq-home__ask-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    margin-top: 1rem;
+}
+.faq-home__all {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--color-sr-text);
+    text-decoration: underline;
+    text-decoration-color: var(--color-sr-wire);
+    text-underline-offset: 0.3em;
+    transition: text-decoration-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+.faq-home__all:hover { color: var(--color-sr-accent); text-decoration-color: currentColor; }
 
+.faq-home__stage { display: none; }
+
+/* Phones and tablets, in motion: each answer shows its photo above it */
+@media (max-width: 1023px) {
+    .faq-home--live .faq-home__strip {
+        display: block;
+        width: calc(100% - 3.5rem);
+        margin: 0 0 1rem 3.5rem;
+        aspect-ratio: 2 / 1;
+        object-fit: cover;
+        border-radius: var(--radius-card);
+        background: var(--color-sr-surface);
+    }
+}
 @media (max-width: 639px) {
     .faq-home__num { display: none; }
     .faq-home .faq__answer-inner { padding-left: 0; }
+    .faq-home--live .faq-home__strip { width: 100%; margin-left: 0; }
 }
+
+/* ── Wide screens, in motion: the index and the stage ── */
+@media (min-width: 1024px) {
+    .faq-home--live .faq-home__pin {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+        gap: clamp(3rem, 6vw, 6rem);
+        align-items: stretch;
+    }
+    .faq-home--live .faq-home__index { max-width: none; }
+
+    /* the rows: compact, no plus; the open one's number is blue and a short
+       blue rule sits on the hairline above it */
+    .faq-home--live .faq__question {
+        padding-block: clamp(0.875rem, 1.25vw, 1.0625rem);
+        font-size: clamp(1.0625rem, 1.3vw, 1.1875rem);
+    }
+    .faq-home--live .faq__icon { display: none; }
+    .faq-home--live .faq-home__list .faq__item::before {
+        content: '';
+        position: absolute;
+        top: -1px;
+        left: 0;
+        width: 2rem;
+        height: 1px;
+        background: var(--color-sr-accent);
+        transform: scaleX(0);
+        transform-origin: left center;
+        transition: transform 0.45s var(--ease-out);
+    }
+    .faq-home--live .faq-home__list .faq__item.is-open::before { transform: scaleX(1); }
+    .faq-home--live .faq-home__list .faq__item:first-child::before { top: -1px; }
+
+    /* the answers move to the stage; here they stay for screen readers */
+    .faq-home--live .faq__answer {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: normal;
+    }
+
+    .faq-home--live .faq-home__ask { margin-top: auto; padding-top: clamp(1.75rem, 3vw, 2.5rem); }
+
+    .faq-home--live .faq-home__stage {
+        position: relative;
+        display: block;
+        min-height: 32rem;
+        margin: 0;
+        overflow: hidden;
+        border-radius: var(--radius-card);
+        background: var(--color-sr-surface);
+    }
+    .faq-home__photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        visibility: hidden;
+    }
+    .faq-home__photo.is-on,
+    .faq-home__photo.is-prev { visibility: visible; }
+    .faq-home__photo.is-prev { z-index: 1; }
+    .faq-home__photo.is-on {
+        z-index: 2;
+        clip-path: polygon(50% -115%, 188.6% 125%, -88.6% 125%);
+        scale: 1;
+        transition: clip-path 1.1s cubic-bezier(0.77, 0, 0.175, 1), scale 1.4s var(--ease-out);
+    }
+    .faq-home__photo.is-before {
+        clip-path: polygon(50% 39%, 55.2% 48%, 44.8% 48%);
+        scale: 1.08;
+        transition: none;
+    }
+
+    /* the answer: a flat navy panel across the photo's foot */
+    .faq-home__panel {
+        position: absolute;
+        inset: auto clamp(0.75rem, 1.2vw, 1rem) clamp(0.75rem, 1.2vw, 1rem);
+        z-index: 3;
+        display: grid;
+        padding: clamp(1.25rem, 2vw, 1.75rem) clamp(1.25rem, 2.2vw, 2rem);
+        border-radius: var(--radius-inner);
+        background: var(--color-sr-deep);
+        color: var(--color-sr-on-dark);
+    }
+    .faq-home__answer {
+        grid-area: 1 / 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;   /* number at the top, answer at the foot */
+        opacity: 0;
+        translate: 0 0.5rem;
+        transition: opacity 0.25s var(--ease-out), translate 0.25s var(--ease-out);
+    }
+    .faq-home__answer.is-on {
+        opacity: 1;
+        translate: 0 0;
+        transition: opacity 0.45s var(--ease-out) 0.2s, translate 0.55s var(--ease-out) 0.2s;
+    }
+    .faq-home__answer-num {
+        display: block;
+        margin-bottom: 0.75rem;
+        font-size: 0.8125rem;
+        letter-spacing: 0.08em;
+        color: var(--color-sr-accent-pale);
+        font-variant-numeric: tabular-nums;
+    }
+    .faq-home__answer-text {
+        display: block;
+        max-width: 34ch;
+        font-size: clamp(1.1875rem, 1.6vw, 1.5rem);
+        line-height: 1.4;
+        letter-spacing: -0.01em;
+    }
+}
+
 
 /* ── Hero: the walk in ────────────────────────────────────────
    Deep navy: you land looking down a stairwell that never ends
@@ -2336,19 +2568,29 @@
     max-width: 100%;
     margin-top: 1rem;
     font-family: var(--font-heading);
-    font-weight: 400;
+    font-weight: 500;
     font-size: clamp(2.5rem, 5vw, 5rem);   /* a step above the chapters' titles */
     line-height: 1.02;
     letter-spacing: -0.035em;
     color: #ffffff;
 }
 
+/* The label over the title: what this is, before the hook */
+.walk__eyebrow {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-wrap: balance;
+    color: var(--color-sr-on-dark);
+}
+
 .walk__intro-sub {
-    max-width: 34ch;
+    max-width: 38ch;
     margin-top: 1.25rem;
-    font-size: clamp(0.9375rem, 1.3vw, 1.0625rem);
+    font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
     line-height: 1.7;
-    color: var(--color-sr-on-dark-soft);
+    color: var(--color-sr-on-dark);   /* full white: it carries where and how much, over the bright floor */
 }
 
 .walk__accent { color: var(--color-sr-accent-light); }   /* the blue on dark */
@@ -2378,6 +2620,56 @@
 .walk__all:hover span { translate: 3px 0; }
 .walk__quick { display: none; }
 
+/* ── The booker (2026-12-17): the card's place on the right, as wide as the
+   card, with a Book My Spot pill at its foot. The pill opens the card,
+   which grows out of the pill's shape up to its full size, its contents
+   fading in after; × folds it back. Without JS the card is simply there ── */
+.walk__booker {
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-end;
+    width: clamp(22rem, 31vw, 29rem);
+}
+.walk__open,
+.walk__card-close { display: none; }
+.js .walk__open { display: inline-flex; transition: opacity 0.25s var(--ease-out); }
+.js .walk__booker.is-open .walk__open { opacity: 0; pointer-events: none; }
+.js .walk__booker .walk__card {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    visibility: hidden;
+    clip-path: inset(calc(100% - var(--open-h, 3.5rem)) 0 0 calc(100% - var(--open-w, 12rem)) round 999px);
+    transition:
+        clip-path 0.55s cubic-bezier(0.77, 0, 0.175, 1),
+        visibility 0s linear 0.55s;
+}
+.js .walk__booker.is-open .walk__card {
+    visibility: visible;
+    clip-path: inset(0 0 0 0 round var(--radius-card));
+    transition: clip-path 0.6s cubic-bezier(0.77, 0, 0.175, 1), visibility 0s;
+}
+.js .walk__booker .walk__card > * { opacity: 0; transition: opacity 0.2s var(--ease-out); }
+.js .walk__booker.is-open .walk__card > * { opacity: 1; transition: opacity 0.35s var(--ease-out) 0.3s; }
+.js .walk__card-close {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 2rem;
+    height: 2rem;
+    margin: -0.375rem -0.5rem 0 0.25rem;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-sr-muted);
+    cursor: pointer;
+    align-self: center;
+}
+.js .walk__card-close:hover { background: var(--color-sr-surface); color: var(--color-sr-text); }
+.js .walk__booker .walk__card-price { margin-left: auto; }   /* the price sits by the × */
+
 /* ── The booking card: solid, in the top strip's frosted blue (no glass),
    navy type, white fields, the navy Book pill ── */
 .walk__card {
@@ -2394,7 +2686,7 @@
     gap: 1rem;
     margin-bottom: 1.375rem;
 }
-.walk__card-title { font-size: 1.5rem; letter-spacing: -0.02em; }
+.walk__card-title { font-size: 1.5rem; font-weight: 500; letter-spacing: -0.02em; }
 .walk__card-price { font-size: 0.875rem; color: var(--color-sr-muted); }
 .walk__card-price strong { font-size: 1.125rem; font-weight: 600; color: var(--color-sr-text); }
 .walk__card-grid {
@@ -2404,6 +2696,7 @@
 }
 
 .walk__field { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
+.walk__field--wide { grid-column: 1 / -1; }
 .walk__field-label { font-size: 0.8125rem; color: var(--color-sr-on-dark-muted); }
 .walk__field select,
 .walk__field input {
@@ -2625,7 +2918,7 @@
 }
 .walk__card-note {
     margin-top: 1rem;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     line-height: 1.55;
     color: var(--color-sr-muted);
 }
@@ -2649,7 +2942,7 @@
 /* Phones: no room for the card beside the copy — the short form takes its place */
 @media (max-width: 900px) {
     .walk__intro { grid-template-columns: minmax(0, 1fr); }
-    .walk__card,
+    .walk__booker,
     .walk__all { display: none; }
     .walk__quick {
         display: grid;
@@ -2665,8 +2958,9 @@
    take the pale tint (the brand blue sinks on the photo, about 2:1) */
 .walk__intro .walk__accent { color: var(--color-sr-on-dark); }   /* white, as the rest of the headline */
 
-/* The rating, small, over the title (as on arlink28.com) */
+/* The rating, small, under the line: the proof right before the booking */
 .walk__rating {
+    margin-top: 1.25rem;
     --stars-fill: var(--color-sr-accent-pale);
     --stars-track: rgba(255, 255, 255, 0.25);
     display: inline-flex;
@@ -2772,6 +3066,81 @@
 .walk--live .walk__slide-bg { object-fit: cover; background: var(--color-sr-deep); }   /* the toning sets the mood: no extra dim */
 .walk--live [data-walk-bg].is-prev { visibility: visible; z-index: 0; }
 .walk--live [data-walk-bg].is-on   { visibility: visible; z-index: 1; }
+
+/* One navy shade under the copy: up from the foot and in from the left,
+   where the white words sit on the bright floor; the picture stays clear
+   at the top and right. It goes as the walk starts, and never shows
+   through the split's gaps */
+.walk--live .walk__stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+        linear-gradient(to top, rgb(6 11 31 / 0.88) 0%, rgb(6 11 31 / 0.62) 38%, rgb(6 11 31 / 0) 72%),
+        linear-gradient(to right, rgb(6 11 31 / 0.55) 0%, rgb(6 11 31 / 0.2) 38%, rgb(6 11 31 / 0) 60%);
+    transition: opacity 0.6s var(--ease-out);
+}
+.walk.is-walking .walk__stage::after,
+.walk--live .walk__stage.is-split::after { opacity: 0; }
+/* Hero v2's photo tunnel is bright all over: a shade from the top as well,
+   under the white menu */
+/* Hero v2: the faint line is a horizon the tunnel drives (walk.js paints it) */
+.walk__horizon { display: none; }
+.walk--v2.walk--live .walk__cta { position: relative; border-top-color: transparent; }
+.walk--v2.walk--live .walk__horizon {
+    position: absolute;
+    top: -1px;
+    left: 0;
+    right: 0;
+    display: block;
+    height: 1px;
+    background: rgb(255 255 255 / 0.16);
+    transform-origin: 50% 50%;
+    filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.9)) drop-shadow(0 0 10px rgb(120 170 255 / 0.7));
+    pointer-events: none;
+}
+
+/* Sideways drags on the hero steer the tunnel; vertical ones still scroll */
+.walk--v2.walk--live .walk__stage { touch-action: pan-y; }
+
+/* Its pause / play: bottom right, on the faint line's row (top right on phones) */
+.walk__motion { display: none; }
+.walk--live .walk__motion {
+    position: absolute;
+    right: var(--head-edge);
+    bottom: clamp(1.25rem, 3.6svh, 2.25rem);
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.25rem;
+    padding: 0 1rem 0 0.875rem;
+    font-size: 0.875rem;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 999px;
+    background: rgba(6, 11, 31, 0.5);
+    color: #ffffff;
+    cursor: pointer;
+    transition: background 0.3s var(--ease-out), opacity 0.45s var(--ease-out);
+}
+.walk--live .walk__motion:hover { background: var(--color-sr-deep); border-color: #ffffff; }
+.walk__motion svg { width: 13px; height: 13px; fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.walk__motion-play,
+.walk__motion[aria-pressed="true"] .walk__motion-pause { display: none; }
+.walk__motion[aria-pressed="true"] .walk__motion-play { display: block; }
+.walk.is-walking .walk__motion { opacity: 0; pointer-events: none; }
+@media (max-width: 900px) {
+    .walk--live .walk__motion { top: calc(var(--walk-top) - 0.5rem); bottom: auto; }
+}
+
+.walk--v2.walk--live .walk__stage::after {
+    background:
+        linear-gradient(to bottom, rgb(6 11 31 / 0.7) 0%, rgb(6 11 31 / 0) 24%),
+        linear-gradient(to top, rgb(6 11 31 / 0.88) 0%, rgb(6 11 31 / 0.62) 38%, rgb(6 11 31 / 0) 72%),
+        linear-gradient(to right, rgb(6 11 31 / 0.55) 0%, rgb(6 11 31 / 0.2) 38%, rgb(6 11 31 / 0) 60%);
+}
 @media (max-width: 900px) {
     .walk--live .walk__slide-bg { filter: brightness(0.85); }   /* the copy covers more of it */
 }
@@ -2891,15 +3260,16 @@
 }
 .js .walk--live .walk__slide.is-on .walk__row + .walk__row > span { animation-delay: 0.2s; }
 .js .walk--live .walk__rating,
+.js .walk--live .walk__slide.is-on .walk__eyebrow,
 .js .walk--live .walk__slide.is-on .walk__intro-sub,
-.js .walk--live .walk__card,
+.js .walk--live .walk__booker,
 .js .walk--live .walk__cta,
 .js .walk--live .walk__bar {
     opacity: 0;
     animation: walk-fade-up 0.9s var(--ease-out) 0.35s forwards;
 }
 .js .walk--live .walk__rating { animation-delay: 0.05s; }
-.js .walk--live .walk__card { animation-delay: 0.45s; }
+.js .walk--live .walk__booker { animation-delay: 0.45s; }
 .js .walk--live .walk__bar { animation-delay: 0.5s; }
 @keyframes walk-rise { to { transform: translateY(0); } }
 @keyframes walk-fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -2908,12 +3278,13 @@
 .walk.is-walking .walk__intro { pointer-events: none; }
 .walk.is-walking .walk__intro .walk__row > span { translate: 0 -115%; }
 .walk--live .walk__rating,
-.walk--live .walk__card,
+.walk--live .walk__booker,
 .walk--live .walk__cta,
 .walk--live .walk__bar { transition: opacity 0.45s var(--ease-out), translate 0.6s var(--ease-out); }
 .walk.is-walking .walk__rating,
+.walk.is-walking .walk__eyebrow,
 .walk.is-walking .walk__intro-sub,
-.walk.is-walking .walk__card,
+.walk.is-walking .walk__booker,
 .walk.is-walking .walk__cta,
 .walk.is-walking .walk__bar { opacity: 0 !important; translate: 0 -1rem; }
 
@@ -2992,22 +3363,9 @@
     gap: 1.25rem;
 }
 
-/* A quiet link to the rooms (the hero's card above does the booking) */
-.rooms__more {
-    display: inline-flex;
-    gap: 0.5rem;
-    font-size: 1rem;
-    font-weight: 500;
-    color: var(--color-sr-text);
-    transition: color var(--duration-fast) var(--ease-out);
-}
-.rooms__more:hover { color: var(--color-sr-accent); }
-.rooms__more span { transition: translate var(--duration-fast) var(--ease-out); }
-.rooms__more:hover span { translate: 3px 0; }
-
 .rooms__sub {
     max-width: 44ch;
-    font-size: clamp(0.9375rem, 1.3vw, 1.0625rem);
+    font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
     line-height: 1.7;
     color: var(--color-sr-muted);
 }
@@ -3104,7 +3462,7 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0.25rem 0.75rem;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     line-height: 1.45;
     color: var(--color-sr-muted);
 }
@@ -3287,6 +3645,40 @@
 
 @media (hover: none) { .moments__arrow, .moments__slide { cursor: pointer; } }
 
+/* Pause / play for the autoplay, centred under the caption: a small disc
+   whose ring fills up to the next step (--auto, 0 → 1, from moments.js) */
+.moments__pause {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: clamp(1rem, 2vw, 1.5rem) auto 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-sr-text);
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+.moments__pause:hover { background: var(--color-sr-text); color: #ffffff; }
+.moments__ring { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; pointer-events: none; }
+.moments__ring circle { fill: none; stroke: var(--color-sr-wire); stroke-width: 1.5; }
+.moments__ring .moments__ring-fill {
+    stroke: var(--color-sr-accent);
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--auto, 0));
+}
+.moments__pause:hover .moments__ring-fill { stroke: var(--color-sr-text); }
+.moments__pause-icon,
+.moments__play-icon { position: relative; fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.moments__play-icon,
+.moments__pause[aria-pressed="true"] .moments__pause-icon { display: none; }
+.moments__pause[aria-pressed="true"] .moments__play-icon { display: block; }
+/* No autoplay without JS or with reduced motion, so no button */
+.no-js .moments__pause,
+.is-still .moments__pause { display: none; }
+
 .moments__caption {
     min-width: 0;
     width: 18rem;
@@ -3295,7 +3687,7 @@
 
 /* "• In the room" — after Artora's "• On View" */
 .moments__meta {
-    font-size: 0.9375rem;
+    font-size: 1rem;
     color: var(--color-sr-accent);
 }
 
@@ -3746,8 +4138,9 @@
 }
 
 
-/* Artora's photo: 324 × 350, below the eyebrow */
+/* Artora's photo: 324 × 350, below the eyebrow — a slideshow of the rooms */
 .about__photo {
+    position: relative;
     width: min(100%, 34rem);
     aspect-ratio: 324 / 350;
     margin: clamp(2rem, 4vw, 3.5rem) 0 0;
@@ -3757,19 +4150,93 @@
 }
 .about--live .about__photo { background: transparent; }   /* it opens out of a triangle (about.js) */
 
-.about__photo img {
+.about__frame { position: absolute; inset: 0; }
+.about--live .about__frame { will-change: transform, clip-path; }
+
+/* The slides sit on each other; without motion only the first shows */
+.about__slide {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    visibility: hidden;
 }
-.about--live .about__photo img { will-change: transform, clip-path; }
+.about__slide.is-on,
+.about__slide.is-prev { visibility: visible; }
+.about__slide.is-prev { z-index: 1; }
+/* The next photo opens out of a small triangle in the middle (the logo's
+   shape) until it holds the frame, settling from a slight zoom */
+.about__slide.is-on {
+    z-index: 2;
+    clip-path: polygon(50% -115%, 188.6% 125%, -88.6% 125%);
+    scale: 1;
+    transition:
+        clip-path 1.6s cubic-bezier(0.77, 0, 0.175, 1),
+        scale 1.9s var(--ease-out);
+}
+.about__slide.is-before {
+    clip-path: polygon(50% 39%, 55.2% 48%, 44.8% 48%);
+    scale: 1.12;
+    transition: none;
+}
+
+/* On the frame's foot: the room's name (left) and pause / play with a
+   ring that fills up to the next photo (right), solid navy, no glass */
+.about__caption {
+    position: absolute;
+    inset: auto 0.75rem 0.75rem;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    pointer-events: none;
+}
+.about__name {
+    padding: 0.4rem 0.7rem;
+    border-radius: var(--radius-tag);
+    background: var(--color-sr-deep);
+    font-size: 0.8125rem;
+    color: #ffffff;
+    transition: opacity 0.4s var(--ease-out);
+}
+.about__name.is-swapping { opacity: 0; }
+.about__pause {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-sr-deep);
+    color: #ffffff;
+    cursor: pointer;
+    pointer-events: auto;
+}
+.about__ring { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; pointer-events: none; }
+.about__ring circle { fill: none; stroke: var(--color-sr-on-dark-line); stroke-width: 2; }
+.about__ring .about__ring-fill {
+    stroke: #ffffff;
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--auto, 0));
+}
+.about__pause-icon,
+.about__play-icon { position: relative; fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.about__play-icon,
+.about__pause[aria-pressed="true"] .about__pause-icon { display: none; }
+.about__pause[aria-pressed="true"] .about__play-icon { display: block; }
+/* No slideshow without JS or with reduced motion: the first photo, no controls */
+.about__caption { display: none; }
+.about--live .about__caption { display: flex; }
 
 .about__where {
     display: flex;
     align-items: center;
     gap: 0.5rem;
     margin-top: 1.25rem;
-    font-size: 0.9375rem;
+    font-size: 1rem;
     color: var(--color-sr-on-dark-soft);
 }
 .about__where svg { flex-shrink: 0; color: var(--color-sr-accent-pale); }
@@ -3786,7 +4253,7 @@
 .about__text {
     max-width: 52ch;
     margin-top: 1.5rem;
-    font-size: clamp(1rem, 1.3vw, 1.0625rem);
+    font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
     line-height: 1.7;
     color: var(--color-sr-on-dark-muted);
 }

@@ -1,6 +1,7 @@
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { clamp, lerp } from '../utils/motion.js';
 import { createStairwell } from './stairwell.js';
+import { createPhotoTunnel } from './photo-tunnel.js';
 
 /**
  * The hero. You land on the slides after arlink28.com (with two or more:
@@ -19,16 +20,18 @@ import { createStairwell } from './stairwell.js';
  */
 
 // Scroll beats, in screens of scroll, then as 0–1 through the pin
-const PIN = 2.05;              // the pin's length, in screens
-const at  = (screens) => screens / PIN;
+const PIN = 1;                 // the pin's length, in screens (was 2.05; the user wanted the rooms after about one screen, 2026-12-17)
+const BEATS = 2.05;            // the beats below are written on the old 2.05-screen timeline…
+const at  = (screens) => screens / BEATS;   // …and keep their proportions on the shorter pin
 const LEAVE  = at(0.05);                 // the landing copy lifts away
 const FLY    = [0, 1];                   // down the stairwell, slow and steady, all the way through the split…
 const GLIDE  = [0, at(1.05)];            // …its centre coming to the middle, where the frame splits…
 const SPLIT  = [at(1.05), at(1.65)];       // …the frame splits, the slices flying to the cards…
 const FLIP   = (i) => [at(1.5 + i * 0.1), at(1.75 + i * 0.1)];   // …and each flips over into its card (the last at the pin's end)
+const INTRO  = (i) => [at(1.25 + i * 0.1), at(1.65 + i * 0.1)];      // the rooms' intro: its heading, then label, paragraph, button
 const JUMP   = 0.3;            // …unless it's this far behind (of the pin): then it lands at once
 const CHASE  = 0.12;           // how fast the stairwell, the split and the flips catch up with the scroll, per frame
-const FLOORS = 2.4;            // floors descended with the scroll
+const FLOORS = 1.2;            // floors descended with the scroll (halved with the pin, so the speed per scroll stays the same)
 const DRIFT  = 1 / 30;         // …and on their own, behind the copy (floors per second)
 const SLIDE_MS  = 7000;        // each landing slide's turn
 const BANDS     = 30;          // the switch: horizontal blinds…
@@ -50,6 +53,8 @@ export function initWalk() {
     // What comes next sits pulled up under the hero's last screen (see
     // pullNext), its room cards waiting for the slices
     const next     = root.nextElementSibling;
+    const introHead = next?.querySelector('.rooms__heading[data-split]');
+    const introBits = next ? ['.rooms__eyebrow', '.rooms__sub', '.rooms__aside .pill'].map((q) => next.querySelector(q)).filter(Boolean) : [];
     const cards    = next ? [...next.querySelectorAll('[data-walk-card]')] : [];
     const slices   = cards.map(() => {
         const el = document.createElement('div');
@@ -61,6 +66,9 @@ export function initWalk() {
         return { el, cv, ctx: cv.getContext('2d') };
     });
     const navy = getComputedStyle(stage).backgroundColor;
+    // Hero v2: the faint line as a horizon the tunnel drives (paintHorizon)
+    const horizon = root.querySelector('[data-walk-horizon]');
+    let HX = 0, HW = 1;   // the line's left edge and width, on the stage
     const slides   = [...root.querySelectorAll('[data-walk-slide]')];
 
     let last = 0, seen = true;
@@ -68,8 +76,26 @@ export function initWalk() {
     // The stairwell (the large photo everywhere: phones magnify it most)
     const wellEl = root.querySelector('[data-walk-well]');
     // (the page passes what was measured on the picture, and its opacity)
-    const wellOpts = JSON.parse(wellEl.dataset.well || '{}');
-    const well = createStairwell(wellEl, wellEl.dataset.src, wellOpts);
+    let wellOpts = JSON.parse(wellEl.dataset.well || '{}');
+    // Hero v2 (?hero=v2): the photo tunnel, WebGL2; without it, the page's fallback picture
+    let well = null;
+    if (wellEl.dataset.kind === 'photo-tunnel') {
+        const small = window.innerWidth <= 900 && wellEl.dataset.srcSmall;
+        well = createPhotoTunnel(wellEl, small || wellEl.dataset.src);
+        if (!well) wellOpts = JSON.parse(wellEl.dataset.fallbackWell || '{}');
+    }
+    well ??= createStairwell(wellEl, wellEl.dataset.fallback || wellEl.dataset.src, wellOpts);
+    // Hero v2's pause / play (the photo tunnel keeps moving otherwise)
+    const motionBtn = root.querySelector('[data-walk-motion]');
+    if (motionBtn && well.setPaused) {
+        motionBtn.addEventListener('click', () => {
+            const on = motionBtn.getAttribute('aria-pressed') !== 'true';
+            well.setPaused(on);
+            motionBtn.setAttribute('aria-pressed', String(on));
+            const label = motionBtn.querySelector('[data-walk-motion-label]');
+            if (label) label.textContent = on ? 'Play' : 'Pause';
+        });
+    } else motionBtn?.remove();
     const glows = JSON.parse(wellEl.dataset.glow || 'null') ?? WELL_GLOW;
 
     // Geometry, re-measured on refresh: the stage, and the well's centre
@@ -86,6 +112,8 @@ export function initWalk() {
         WELL_AT = [wide ? [s.width * 0.62, s.height * 0.42] : [s.width * 0.5, s.height * 0.3], [s.width / 2, s.height / 2]];
         // A tunnel ('zoom') keeps its vanishing point where the picture has it,
         // so it covers the screen at the least magnification
+        // The photo tunnel's vanishing point on landing: between the headline and the card
+        if (wellOpts.vp) WELL_AT[0] = wide ? [s.width * wellOpts.vp[0], s.height * wellOpts.vp[1]] : [s.width * wellOpts.vp[2], s.height * wellOpts.vp[3]];
         if (wellOpts.mode === 'zoom') {
             const vp = [s.width * wellOpts.well[0], s.height * wellOpts.well[1]];
             WELL_AT = [vp, vp];
@@ -93,6 +121,11 @@ export function initWalk() {
         wellGlow = glows[wide ? 0 : 1];
 
         well.resize(s.width, s.height);
+        if (horizon) {
+            const hr = horizon.getBoundingClientRect();
+            HX = hr.left - s.left;
+            HW = Math.max(1, hr.width);
+        }
 
         // Each room card's box on screen when the pin lets go (the rooms'
         // top is then the screen's), and their corners
@@ -126,6 +159,25 @@ export function initWalk() {
             ctx.globalAlpha = wellGlow;
             ctx.drawImage(wellEl, src[0] * R, src[1] * R, src[2] * R, src[3] * R, 0, 0, cv.width, cv.height);
         });
+    };
+
+    // The horizon: a glow on the line under the portal, and two pulses a photo
+    // running out from there to both ends (faster as they go, as the walls do),
+    // fading as they reach them; it tilts as the tunnel banks. Each is its own
+    // background layer, over the faint line itself
+    const paintHorizon = ({ phase, vp, bank }) => {
+        const o = clamp(vp - HX, 0, HW);
+        const seg = (x, w, a) => `linear-gradient(90deg, transparent, rgb(255 255 255 / ${a.toFixed(3)}), transparent) ${(x - w / 2).toFixed(1)}px 0 / ${w.toFixed(1)}px 100% no-repeat`;
+        const layers = [seg(o, 320, 0.95)];
+        for (const k of [0, 0.5]) {
+            const d = (phase + k) % 1, e = d * d;
+            const a = (1 - d) * Math.min(1, d * 6);
+            const w = 40 + 220 * e;
+            layers.push(seg(o - e * o, w, a), seg(o + e * (HW - o), w, a));
+        }
+        layers.push('linear-gradient(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.16))');
+        horizon.style.background = layers.join(', ');
+        horizon.style.transform = `rotate(${(bank * 0.5).toFixed(3)}deg)`;
     };
 
     const pullNext = () => { if (next) next.style.marginTop = `-${stage.offsetHeight}px`; };
@@ -240,8 +292,9 @@ export function initWalk() {
         const split = p >= SPLIT[0];   // from there, the slices carry it
         wellEl.style.opacity = split ? '0' : wellGlow.toFixed(3);
         const g = easeInOut(span(p, GLIDE));
-        well.render(drift + FLOORS * span(p, FLY),
+        well.render((well.ownClock ? 0 : drift) + FLOORS * span(p, FLY),
             lerp(WELL_AT[0][0], WELL_AT[1][0], g), lerp(WELL_AT[0][1], WELL_AT[1][1], g));
+        if (horizon && well.state) paintHorizon(well.state);
         if (split) paintSlices();
     };
 
@@ -306,6 +359,19 @@ export function initWalk() {
             el.style.transform = f > 0.5 && f < 1 ? turnover(f) : '';
         });
 
+        // 3 — The rooms' intro, uncovered as the frame breaks apart, comes in
+        // with it: the heading's letters rise (split-headings.js, fed this
+        // progress), then the label, the paragraph and the button, one by one
+        if (introHead) {
+            if (p >= 1) delete introHead.dataset.splitP;
+            else introHead.dataset.splitP = span(p, INTRO(0)).toFixed(3);
+        }
+        introBits.forEach((el, i) => {
+            const f = easeOut(span(p, INTRO(i + 1)));
+            el.style.opacity = p >= 1 ? '' : f.toFixed(3);
+            el.style.translate = p >= 1 || f >= 1 ? '' : `0 ${((1 - f) * 24).toFixed(1)}px`;
+        });
+
         // Done: the stage is gone, and lets clicks through to the rooms
         stage.style.visibility = p >= 1 ? 'hidden' : '';
         root.style.pointerEvents = p >= 1 ? 'none' : '';   // its scroll wrapper still lies over the rooms
@@ -329,6 +395,9 @@ export function initWalk() {
         start: 'top top',
         end: () => '+=' + Math.round(window.innerHeight * PIN),
         pin: stage,
+        // the spacer is in the markup: a new one would move the stage in the DOM,
+        // which cancels and restarts its CSS load-in (twice: on create and on refresh)
+        pinSpacer: stage.parentElement,
         scrub: true,
         onUpdate: (self) => { last = self.progress; render(last); },
         onRefresh: (self) => { last = q = self.progress; pinLen = self.end - self.start; measure(); render(last); renderSplit(q); },

@@ -1,4 +1,4 @@
-{{-- The hero's booking card: day, time, guests and name in one go, then it
+{{-- The hero's booking card: day, time and guests in one go, then it
      hands them to /book (a GET link), which opens on the last step for the
      phone number and sends the request by email (BookingController@send).
      Nothing is paid online. hero-book.js fills the time list
@@ -17,11 +17,14 @@
     $people   = max(1, min($max, (int) old('people', 1)));
     $arrow    = '<svg class="pill__arr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
 @endphp
-<form class="walk__card" method="GET" action="{{ route('book') }}" aria-labelledby="hero-book-title"
+<form class="walk__card" id="hero-book" method="GET" action="{{ route('book') }}" aria-labelledby="hero-book-title"
       data-hero-book data-price="{{ $price }}">
     <div class="walk__card-head">
         <p class="walk__card-title" id="hero-book-title">Book your visit</p>
         <p class="walk__card-price"><strong>{{ $money($price) }}</strong> per person</p>
+        <button type="button" class="walk__card-close" data-booker-close aria-label="Close the booking form">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
     </div>
 
     @if ($openDays->isEmpty())
@@ -53,7 +56,9 @@
                 </select>
             </label>
 
-            <div class="walk__field">
+            {{-- No name here: /book asks for it with the phone number, so the
+                 card is three picks and a button --}}
+            <div class="walk__field walk__field--wide">
                 <span class="walk__field-label" id="hero-book-guests">Guests</span>
                 <div class="walk__count">
                     <button type="button" data-hero-count="-1" aria-label="One fewer guest">&minus;</button>
@@ -62,20 +67,16 @@
                 </div>
             </div>
 
-            <label class="walk__field">
-                <span class="walk__field-label">Your name</span>
-                <input type="text" name="name" value="{{ old('name') }}" autocomplete="name" maxlength="80" required placeholder="Full name">
-            </label>
         </div>
 
-        @if ($errors->hasAny(['date', 'time', 'people', 'name']))
-            <p class="walk__card-error" role="alert">{{ $errors->first('date') ?: $errors->first('time') ?: $errors->first('people') ?: $errors->first('name') }}</p>
+        @if ($errors->hasAny(['date', 'time', 'people']))
+            <p class="walk__card-error" role="alert">{{ $errors->first('date') ?: $errors->first('time') ?: $errors->first('people') }}</p>
         @endif
 
         <div class="walk__card-foot">
             <p class="walk__card-total">Total <strong data-hero-total>{{ $money($price * $people) }}</strong></p>
-            <button type="submit" class="pill pill--amber pill--lg"><span>Book My Spot</span>{!! $arrow !!}</button>
+            <button type="submit" class="pill pill--amber pill--lg pill--book"><span>Book My Spot</span>{!! $arrow !!}</button>
         </div>
-        <p class="walk__card-note">Nothing to pay now. Next, add your phone number and send the request. We'll call to confirm. More than {{ $max }}? <a href="{{ route('groups') }}">Group rates</a></p>
+        <p class="walk__card-note">Nothing to pay now. Next, add your name and phone number and send the request. We'll call to confirm. More than {{ $max }}? <a href="{{ route('groups') }}">Group rates</a></p>
     @endif
 </form>

@@ -74,7 +74,7 @@
                         <span class="visit-cta__sign-now"><span class="visit-cta__dot" aria-hidden="true"></span>{{ $bandStatus['label'] }}</span>
                         <span class="visit-cta__sign-when">{{ $bandStatus['detail'] }}</span>
                     </p>
-                    <a href="{{ route('book') }}" class="pill pill--amber pill--lg visit-cta__pill">
+                    <a href="{{ route('book') }}" class="pill pill--amber pill--lg visit-cta__pill pill--book">
                         <span>{{ $pill }}</span>
                         <svg class="pill__arr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                     </a>
@@ -90,7 +90,7 @@
         @if (! empty($sub))
             <p class="visit-cta__sub">{!! $sub !!}</p>
         @endif
-        <a href="{{ route('book') }}" class="pill pill--amber pill--lg visit-cta__pill">
+        <a href="{{ route('book') }}" class="pill pill--amber pill--lg visit-cta__pill pill--book">
             <span>{{ $pill }}</span>
             <svg class="pill__arr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
         </a>
